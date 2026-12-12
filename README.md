@@ -29,7 +29,7 @@ cd cloud-workload-forecasting
 python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 # Linux/macOS:        source .venv/bin/activate
-python -m pip install -e ".[dev]"
+python -m pip install -r requirements.txt
 ```
 
 ### Dataset location
@@ -55,7 +55,7 @@ The data is not committed to this repository.
 
 ### Executing program
 
-Train the final model:
+Generate forecasts using the final selected models:
 
 ```bash
 python -m src.train --data data
@@ -95,6 +95,7 @@ cloud-workload-forecasting/
 │   └── final_report.md
 │
 ├── src/
+│   ├── __init__.py
 │   ├── data.py
 │   ├── models.py
 │   ├── train.py
@@ -106,14 +107,13 @@ cloud-workload-forecasting/
 │
 ├── .gitignore
 ├── README.md
-├── requirements.txt
-└── venv/
+└── requirements.txt
 ```
 
 ## Main modeling decisions
 
 * **Forecasting Targets:** `active_vm_count` is the number of distinct VMs with a valid reading at each timestamp. `aggregate_cpu_utilization` is the mean of `avg_cpu` across VMs at each timestamp (in %). The data had no missing values or gaps, so nothing was filled in.
-* **Data Preparation:** The data had no missing values or gaps, so nothing was filled in.
+* **Data Preparation:** Duplicate VM readings were checked, and the data was aggregated by timestamp to create the two forecasting targets. No missing CPU readings or time gaps were found in the dataset.
 * **Data Split:** built the full 134-step series first, then used the first 110 steps for training and the last 24 as the holdout. The holdout was only used once at the end.
 * **Validation:** rolling-origin (expanding window) on the training part only, 24-step horizon. No shuffling.
 * **Baselines:** persistence (last value) and a 6-step moving average.
@@ -130,6 +130,7 @@ If you get a file not found error, check that the data files are inside the data
 - Only about 11 hours of history, so daily or weekly seasonality cannot be learned.
 - Aggregate CPU varies within a narrow band (about 9.1% to 9.9% in training), so absolute errors are small and differences between models are small.
 - The safety margin is estimated from a few overlapping validation windows and may under-cover on the holdout.
+- Active VM's count remained constant at 10,000 throughout the observed period. Therefore, the persistence baseline was sufficient for this target, but its performace may differ on datasets where the number of active VM's changes.
 
 ## Acknowledgments
 
